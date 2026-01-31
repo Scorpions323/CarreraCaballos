@@ -1,0 +1,107 @@
+package es.etg.dam.partida;
+
+import java.io.IOException;
+import java.util.Random;
+
+import es.etg.dam.cliente.Cliente;
+import es.etg.dam.conexion.Conexion;
+
+public class Carrera implements Runnable {
+
+    private static final int MAX_PUNTOS = 100;
+    private static final int MAX_AVANCE = 10;
+    private static final int TIEMPO = 2000;
+    private static final int UNO = 1;
+    private static final int CERO = 0;
+    private static final String FORMATO = "%s:%d|";
+
+    private final Jugador[] jugadores;
+    private final Random random = new Random(); // ✅ único
+
+    public Carrera(Jugador[] jugadores) {
+        this.jugadores = jugadores;
+    }
+
+    @Override
+    public void run() {
+        try {
+            Thread.sleep(TIEMPO);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+
+        Jugador ganador = null;
+
+        while (ganador == null) {
+
+            Jugador jugadorActual = avanzar();
+
+            try {
+                notificar();
+                Thread.sleep(500);
+            } catch (IOException | InterruptedException e) {
+                throw new RuntimeException(e);
+            }
+
+            if (jugadorActual.getPuntos() >= MAX_PUNTOS) {
+                ganador = jugadorActual;
+            }
+        }
+
+        finalizar(ganador);
+    }
+
+    private Jugador avanzar() {
+        Jugador jugador = jugadorAleatorio();
+        int puntos = puntosAleatorios();
+        jugador.sumar(puntos);
+        return jugador;
+    }
+
+    private int generarNumero(int min, int max) {
+        return random.nextInt(max - min + UNO) + min;
+    }
+
+    private Jugador jugadorAleatorio() {
+        int posicion = generarNumero(CERO, jugadores.length - UNO);
+        return jugadores[posicion];
+    }
+
+    private int puntosAleatorios() {
+        return generarNumero(UNO, MAX_AVANCE);
+    }
+
+    private void notificar() throws IOException {
+        String estado = obtenerEstadoCarrera();
+
+        for (Jugador jugador : jugadores) {
+            Conexion.enviar(estado, jugador.getConexion());
+        }
+    }
+
+    private String obtenerEstadoCarrera() {
+        StringBuilder estado = new StringBuilder();
+
+        for (Jugador jugador : jugadores) {
+            estado.append(String.format(FORMATO, jugador.getNombre(), jugador.getPuntos()));
+        }
+
+        return estado.toString();
+    }
+
+    private void finalizar(Jugador ganador) {
+        for (Jugador jugador : jugadores) {
+            try {
+                String mensaje = (jugador == ganador)
+                        ? Cliente.MSG_GANADO
+                        : Cliente.MSG_PERDIDO;
+
+                Conexion.enviar(mensaje, jugador.getConexion());
+                jugador.getConexion().close();
+
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+}

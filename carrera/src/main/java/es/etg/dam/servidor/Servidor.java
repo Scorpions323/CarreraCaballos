@@ -1,18 +1,20 @@
-package es.etg.dam.Servidor;
-
+package es.etg.dam.servidor;
 
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
 
-import es.etg.dam.Cliente.Cliente;
-import es.etg.dam.Conexión.Conexion;
+import es.etg.dam.cliente.Cliente;
+import es.etg.dam.conexion.Conexion;
+import es.etg.dam.partida.Carrera;
+import es.etg.dam.partida.Jugador;
 
 public class Servidor {
 
+    public static final String HOST = "localhost";
     public static final int PUERTO = 8888;
     public final static int NUM_JUG = 4;
-    private final static String MSG_JUGADOR_REGISTRADO = "Jugador registrado: %s";
+    private final static String MSG_REGISTRADO = "Jugador registrado: %s";
 
     public static void main(String[] args) throws IOException {
 
@@ -27,7 +29,7 @@ public class Servidor {
                     Conexion.enviar(Cliente.OK, socket);
 
                     jugadores[i] = new Jugador(nombre, socket);
-                    System.out.println(String.format(MSG_JUGADOR_REGISTRADO, nombre));
+                    System.out.println(String.format(MSG_REGISTRADO, nombre));
                 }
 
                 Thread carrera = new Thread(new Carrera(jugadores));
