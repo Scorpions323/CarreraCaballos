@@ -5,36 +5,30 @@ import java.net.ServerSocket;
 import java.net.Socket;
 
 import es.etg.dam.cliente.Cliente;
-import es.etg.dam.conexion.Conexion;
+import es.etg.dam.common.Conexion;
 import es.etg.dam.partida.Carrera;
-import es.etg.dam.partida.Jugador;
 
 public class Servidor {
 
     public static final String HOST = "localhost";
     public static final int PUERTO = 8888;
-    public final static int NUM_JUG = 4;
-    private final static String MSG_REGISTRADO = "Jugador registrado: %s";
+    public final static int MAX_JUGADORES = 4;
 
     public static void main(String[] args) throws IOException {
 
         try (ServerSocket server = new ServerSocket(PUERTO)) {
 
             while (true) {
-                Jugador[] jugadores = new Jugador[NUM_JUG];
-
-                for (int i = 0; i < NUM_JUG; i++) {
+                Carrera carrera = new Carrera();
+                for (int i = 0; i < MAX_JUGADORES; i++) {
                     Socket socket = server.accept();
                     String nombre = Conexion.recibir(socket);
                     Conexion.enviar(Cliente.OK, socket);
-
-                    jugadores[i] = new Jugador(nombre, socket);
-                    System.out.println(String.format(MSG_REGISTRADO, nombre));
+                    carrera.registrarJugadores(nombre, socket);
                 }
 
-                Thread carrera = new Thread(new Carrera(jugadores));
-                carrera.start();
-
+                Thread hilo = new Thread(carrera);
+                hilo.start();
             }
         }
     }

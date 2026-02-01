@@ -1,22 +1,28 @@
 package es.etg.dam.partida;
 
 import java.io.IOException;
+import java.net.Socket;
+import java.util.ArrayList;
 import java.util.Random;
 
 import es.etg.dam.cliente.Cliente;
-import es.etg.dam.conexion.Conexion;
+import es.etg.dam.common.Conexion;
 
 public class Carrera implements Runnable {
+
     private static final int MAX_PUNTOS = 100;
     private static final int MAX_AVANCE = 10;
     private static final int TIEMPO = 2000;
-    private static final String FORMATO = "%s:%d|";
+    private static final int TIEMPO_TURNOS = 300;
+    private static final int UNO = 1;
+    private static final int CERO = 0;
+    private static final String FORMATO = "%s%s:%d|";
 
-    private final Jugador[] jugadores;
     private final Random random = new Random();
+    private final ArrayList<Jugador> jugadores;
 
-    public Carrera(Jugador[] jugadores) {
-        this.jugadores = jugadores;
+    public Carrera() {
+        jugadores = new ArrayList<>();
     }
 
     @Override
@@ -41,6 +47,12 @@ public class Carrera implements Runnable {
             if (jugadorActual.getPuntos() >= MAX_PUNTOS) {
                 ganador = jugadorActual;
             }
+
+            try {
+                Thread.sleep(TIEMPO_TURNOS);
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            }
         }
         finalizar(ganador);
     }
@@ -53,16 +65,16 @@ public class Carrera implements Runnable {
     }
 
     private int generarNumero(int min, int max) {
-        return random.nextInt(max - min + 1) + min;
+        return random.nextInt(max - min + UNO) + min;
     }
 
     private Jugador jugadorAleatorio() {
-        int posicion = generarNumero(0, jugadores.length - 1);
-        return jugadores[posicion];
+        int posicion = generarNumero(CERO, jugadores.size() - UNO);
+        return jugadores.get(posicion);
     }
 
     private int puntosAleatorios() {
-        return generarNumero(1, MAX_AVANCE);
+        return generarNumero(UNO, MAX_AVANCE);
     }
 
     private void notificar() throws IOException {
@@ -72,11 +84,11 @@ public class Carrera implements Runnable {
         }
     }
 
-    private String obtenerEstadoCarrera() throws IOException {
+    private String obtenerEstadoCarrera() {
         String estado = "";
 
         for (Jugador jugador : jugadores) {
-            estado += String.format(FORMATO, jugador.getNombre(), jugador.getPuntos());
+            estado = String.format(FORMATO, estado, jugador.getNombre(), jugador.getPuntos());
         }
 
         return estado;
@@ -94,5 +106,10 @@ public class Carrera implements Runnable {
                 throw new RuntimeException(e);
             }
         }
+    }
+
+    public void registrarJugadores(String nombre, Socket socket) {
+        Jugador jugador = new Jugador(nombre, socket);
+        jugadores.add(jugador);
     }
 }
